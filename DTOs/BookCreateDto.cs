@@ -12,6 +12,10 @@ namespace BookStore.DTOs
         [Range(1000, 2100, ErrorMessage = "Year must be between 1000 and 2100")]
         public int Year { get; set; }
 
+        [Required]
+        [StringLength(20, MinimumLength = 10)]
+        public string Isbn { get; set; }
+
         [Required(ErrorMessage = "PageCount is required")]
         [Range(1, 10000, ErrorMessage = "PageCount must be between 1 and 10000")]
         public int PageCount { get; set; }

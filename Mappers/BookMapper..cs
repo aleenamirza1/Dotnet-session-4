@@ -15,6 +15,7 @@ namespace BookStore.Mappers
                 Year = dto.Year,
                 PageCount = dto.PageCount,
                 AuthorId = dto.AuthorId,
+                Isbn = dto.Isbn,
                 Author = author
             };
         }
@@ -25,6 +26,7 @@ namespace BookStore.Mappers
             entity.Year = dto.Year;
             entity.PageCount = dto.PageCount;
             entity.AuthorId = dto.AuthorId;
+            entity.Isbn = dto.Isbn;
             entity.Author = author;
         }
 
@@ -35,6 +37,7 @@ namespace BookStore.Mappers
                 entity.Title,
                 entity.Year,
                 entity.PageCount,
+                 entity.Isbn,
                 entity.Author?.Name ?? "Unknown",
                 entity.BookTags?.Select(bt => bt.Tag?.Name).ToList() ?? new List<string>()
             );

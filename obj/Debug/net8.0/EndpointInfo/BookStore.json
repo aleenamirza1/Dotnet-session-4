@@ -5,6 +5,49 @@
     "version": "1.0"
   },
   "paths": {
+    "/api/Auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Books/linq-queries": {
       "get": {
         "tags": [
@@ -241,6 +284,7 @@
       "BookCreateDto": {
         "required": [
           "authorId",
+          "isbn",
           "pageCount",
           "title",
           "year"
@@ -257,6 +301,11 @@
             "minimum": 1000,
             "type": "integer",
             "format": "int32"
+          },
+          "isbn": {
+            "maxLength": 20,
+            "minLength": 10,
+            "type": "string"
           },
           "pageCount": {
             "maximum": 10000,
@@ -290,6 +339,10 @@
             "type": "integer",
             "format": "int32"
           },
+          "isbn": {
+            "type": "string",
+            "nullable": true
+          },
           "authorName": {
             "type": "string",
             "nullable": true
@@ -308,6 +361,7 @@
         "required": [
           "authorId",
           "id",
+          "isbn",
           "pageCount",
           "title",
           "year"
@@ -329,6 +383,11 @@
             "type": "integer",
             "format": "int32"
           },
+          "isbn": {
+            "maxLength": 20,
+            "minLength": 10,
+            "type": "string"
+          },
           "pageCount": {
             "maximum": 10000,
             "minimum": 1,
@@ -341,7 +400,34 @@
           }
         },
         "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "password": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Enter 'Bearer' [space] and then your token",
+        "scheme": "Bearer",
+        "bearerFormat": "JWT"
       }
     }
-  }
+  },
+  "security": [
+    {
+      "Bearer": [ ]
+    }
+  ]
 }

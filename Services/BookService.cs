@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,102 +12,95 @@ namespace BookStore.Services
 {
     public class BookService : IBookService
     {
-        private readonly InMemoryStore _db;
+        private readonly AppDbContext _context;
 
-        public BookService(InMemoryStore db)
+        public BookService(AppDbContext context)
         {
-            _db = db;
+            _context = context;
         }
 
         public async Task<List<BookResponseDto>> GetAllAsync(string? author = null, int page = 1, int pageSize = 10)
         {
-            return await Task.Run(() =>
+            var query = _context.Books
+                .Include(b => b.Author)
+                .Include(b => b.BookTags)
+                    .ThenInclude(bt => bt.Tag)
+                .AsNoTracking() 
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(author))
             {
-                var query = _db.Books.AsQueryable();
+                query = query.Where(b =>
+                    b.Author != null &&
+                    b.Author.Name.Contains(author, StringComparison.OrdinalIgnoreCase)
+                );
+            }
 
-                if (!string.IsNullOrWhiteSpace(author))
-                {
-                    query = query.Where(b =>
-                        b.Author != null &&
-                        b.Author.Name.Contains(author, StringComparison.OrdinalIgnoreCase)
-                    );
-                }
+            var pagedBooks = await query
+                .Skip((page - 1) * pageSize) 
+                .Take(pageSize)              
+                .ToListAsync();
 
-                var pagedBooks = query
-                    .Skip((page - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToList();
-
-                return BookMapper.ToResponseList(pagedBooks);
-            });
+            return BookMapper.ToResponseList(pagedBooks);
         }
 
         public async Task<BookResponseDto> GetByIdAsync(int id)
         {
-            return await Task.Run(() =>
-            {
-                var book = _db.Books.FirstOrDefault(b => b.Id == id);
+            var book = await _context.Books
+                .Include(b => b.Author)
+                .Include(b => b.BookTags)
+                    .ThenInclude(bt => bt.Tag)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => b.Id == id);
 
-                if (book == null)
-                    throw new BookNotFoundException(id);
+            if (book == null)
+                throw new BookNotFoundException(id);
 
-                return BookMapper.ToResponse(book);
-            });
+            return BookMapper.ToResponse(book);
         }
 
         public async Task<BookResponseDto> CreateAsync(BookCreateDto bookDto)
         {
-            return await Task.Run(() =>
-            {
-                var author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId);
-                if (author == null)
-                    throw new Exception($"Author with ID {bookDto.AuthorId} not found");
+            var author = await _context.Authors.FindAsync(bookDto.AuthorId);
+            if (author == null)
+                throw new Exception($"Author with ID {bookDto.AuthorId} not found");
 
-                var newBook = BookMapper.ToEntity(bookDto, author);
-                newBook.Id = _db.Books.Any() ? _db.Books.Max(b => b.Id) + 1 : 1;
+            var newBook = BookMapper.ToEntity(bookDto, author);
+            _context.Books.Add(newBook);
+            await _context.SaveChangesAsync();
 
-                _db.Books.Add(newBook);
-
-                return BookMapper.ToResponse(newBook);
-            });
+            return BookMapper.ToResponse(newBook);
         }
 
         public async Task<BookResponseDto> UpdateAsync(BookUpdateDto bookDto)
         {
-            return await Task.Run(() =>
-            {
-                var existingBook = _db.Books.FirstOrDefault(b => b.Id == bookDto.Id);
+            var existingBook = await _context.Books
+                .Include(b => b.Author)
+                .Include(b => b.BookTags)
+                    .ThenInclude(bt => bt.Tag)
+                .FirstOrDefaultAsync(b => b.Id == bookDto.Id);
 
-                if (existingBook == null)
-                    throw new BookNotFoundException(bookDto.Id);
+            if (existingBook == null)
+                throw new BookNotFoundException(bookDto.Id);
 
-                var author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId);
-                if (author == null)
-                    throw new Exception($"Author with ID {bookDto.AuthorId} not found");
+            var author = await _context.Authors.FindAsync(bookDto.AuthorId);
+            if (author == null)
+                throw new Exception($"Author with ID {bookDto.AuthorId} not found");
 
-                BookMapper.ApplyUpdate(existingBook, bookDto, author);
+            BookMapper.ApplyUpdate(existingBook, bookDto, author);
+            await _context.SaveChangesAsync();
 
-                return BookMapper.ToResponse(existingBook);
-            });
+            return BookMapper.ToResponse(existingBook);
         }
 
         public async Task<bool> DeleteAsync(int id)
         {
-            return await Task.Run(() =>
-            {
-                var book = _db.Books.FirstOrDefault(b => b.Id == id);
-                if (book == null) return false;
+            var book = await _context.Books.FindAsync(id);
+            if (book == null) return false;
 
-                _db.Books.Remove(book);
-
-                var bookTags = _db.BookTags.Where(bt => bt.BookId == id).ToList();
-                foreach (var bt in bookTags)
-                {
-                    _db.BookTags.Remove(bt);
-                }
-
-                return true;
-            });
+            _context.Books.Remove(book);
+            await _context.SaveChangesAsync();
+            return true;
         }
     }
 }
