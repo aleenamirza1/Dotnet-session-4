@@ -34,3 +34,4 @@ C:\Users\Aleena Mirza\source\repos\BookStore\BookStore\obj\Debug\net8.0\refint\B
 C:\Users\Aleena Mirza\source\repos\BookStore\BookStore\obj\Debug\net8.0\BookStore.pdb
 C:\Users\Aleena Mirza\source\repos\BookStore\BookStore\obj\Debug\net8.0\BookStore.genruntimeconfig.cache
 C:\Users\Aleena Mirza\source\repos\BookStore\BookStore\obj\Debug\net8.0\ref\BookStore.dll
+C:\Users\Aleena Mirza\source\repos\BookStore\BookStore\obj\Debug\net8.0\BookStore.sourcelink.json

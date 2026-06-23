@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using BookStore.Data;
 using BookStore.DTOs;
 using BookStore.Models;
+using BookStore.Exceptions;  
 
 namespace BookStore.Services
 {
@@ -33,12 +34,15 @@ namespace BookStore.Services
             });
         }
 
+        
         public async Task<BookResponseDto> GetByIdAsync(int id)
         {
             return await Task.Run(() =>
             {
                 var book = _db.Books.FirstOrDefault(b => b.Id == id);
-                if (book == null) return null;
+
+                if (book == null)
+                    throw new BookNotFoundException(id);
 
                 return new BookResponseDto
                 {
@@ -58,8 +62,6 @@ namespace BookStore.Services
             {
                 int newId = _db.Books.Any() ? _db.Books.Max(b => b.Id) + 1 : 1;
 
-                var author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId);
-
                 var newBook = new Book
                 {
                     Id = newId,
@@ -67,7 +69,7 @@ namespace BookStore.Services
                     Year = bookDto.Year,
                     PageCount = bookDto.PageCount,
                     AuthorId = bookDto.AuthorId,
-                    Author = author
+                    Author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId)
                 };
 
                 _db.Books.Add(newBook);
@@ -78,7 +80,7 @@ namespace BookStore.Services
                     Title = newBook.Title,
                     Year = newBook.Year,
                     PageCount = newBook.PageCount,
-                    AuthorName = author?.Name ?? "Unknown",
+                    AuthorName = newBook.Author?.Name ?? "Unknown",
                     Tags = new List<string>()
                 };
             });
@@ -91,9 +93,7 @@ namespace BookStore.Services
                 var existingBook = _db.Books.FirstOrDefault(b => b.Id == bookDto.Id);
 
                 if (existingBook == null)
-                {
-                    return null;  
-                }
+                    throw new BookNotFoundException(bookDto.Id);
 
                 existingBook.Title = bookDto.Title;
                 existingBook.Year = bookDto.Year;

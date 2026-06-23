@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using BookStore.DTOs;
 using BookStore.Services;
 using BookStore.Data;
+using BookStore.Exceptions;
 
 namespace BookStore.Controllers
 {
@@ -102,7 +103,6 @@ namespace BookStore.Controllers
             return Ok(results);
         }
 
-       
         [HttpGet]
         public async Task<ActionResult<List<BookResponseDto>>> GetAll()
         {
@@ -113,11 +113,15 @@ namespace BookStore.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<BookResponseDto>> GetById(int id)
         {
-            var book = await _bookService.GetByIdAsync(id);
-            if (book == null)
-                return NotFound($"Book with ID {id} not found");
-
-            return Ok(book);
+            try
+            {
+                var book = await _bookService.GetByIdAsync(id);
+                return Ok(book);
+            }
+            catch (BookNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
         }
 
         [HttpPost]
@@ -130,12 +134,15 @@ namespace BookStore.Controllers
         [HttpPut]
         public async Task<ActionResult<BookResponseDto>> Update([FromBody] BookUpdateDto bookDto)
         {
-            var updatedBook = await _bookService.UpdateAsync(bookDto);
-
-            if (updatedBook == null)
-                return NotFound($"Book with ID {bookDto.Id} not found");
-
-            return Ok(updatedBook);
+            try
+            {
+                var updatedBook = await _bookService.UpdateAsync(bookDto);
+                return Ok(updatedBook);
+            }
+            catch (BookNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
         }
 
         [HttpDelete("{id}")]
