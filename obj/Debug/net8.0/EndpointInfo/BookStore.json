@@ -5,10 +5,10 @@
     "version": "1.0"
   },
   "paths": {
-    "/api/Book/linq-queries": {
+    "/api/Books/linq-queries": {
       "get": {
         "tags": [
-          "Book"
+          "Books"
         ],
         "responses": {
           "200": {
@@ -17,10 +17,37 @@
         }
       }
     },
-    "/api/Book": {
+    "/api/Books": {
       "get": {
         "tags": [
-          "Book"
+          "Books"
+        ],
+        "parameters": [
+          {
+            "name": "author",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -56,7 +83,7 @@
       },
       "post": {
         "tags": [
-          "Book"
+          "Books"
         ],
         "requestBody": {
           "content": {
@@ -102,7 +129,7 @@
       },
       "put": {
         "tags": [
-          "Book"
+          "Books"
         ],
         "requestBody": {
           "content": {
@@ -147,10 +174,10 @@
         }
       }
     },
-    "/api/Book/{id}": {
+    "/api/Books/{id}": {
       "get": {
         "tags": [
-          "Book"
+          "Books"
         ],
         "parameters": [
           {
@@ -188,7 +215,7 @@
       },
       "delete": {
         "tags": [
-          "Book"
+          "Books"
         ],
         "parameters": [
           {
@@ -212,17 +239,28 @@
   "components": {
     "schemas": {
       "BookCreateDto": {
+        "required": [
+          "authorId",
+          "pageCount",
+          "title",
+          "year"
+        ],
         "type": "object",
         "properties": {
           "title": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "year": {
+            "maximum": 2100,
+            "minimum": 1000,
             "type": "integer",
             "format": "int32"
           },
           "pageCount": {
+            "maximum": 10000,
+            "minimum": 1,
             "type": "integer",
             "format": "int32"
           },
@@ -267,6 +305,13 @@
         "additionalProperties": false
       },
       "BookUpdateDto": {
+        "required": [
+          "authorId",
+          "id",
+          "pageCount",
+          "title",
+          "year"
+        ],
         "type": "object",
         "properties": {
           "id": {
@@ -274,14 +319,19 @@
             "format": "int32"
           },
           "title": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "year": {
+            "maximum": 2100,
+            "minimum": 1000,
             "type": "integer",
             "format": "int32"
           },
           "pageCount": {
+            "maximum": 10000,
+            "minimum": 1,
             "type": "integer",
             "format": "int32"
           },

@@ -21,7 +21,7 @@ namespace BookStore.Middleware
             var stopwatch = Stopwatch.StartNew();
 
             _logger.LogInformation(
-                "Request: {Method} {Path}",
+                "📤 Request: {Method} {Path}",
                 context.Request.Method,
                 context.Request.Path
             );
@@ -32,7 +32,7 @@ namespace BookStore.Middleware
             var elapsedMs = stopwatch.ElapsedMilliseconds;
 
             _logger.LogInformation(
-                "Response: {Method} {Path} → {StatusCode} ({ElapsedMs}ms)",
+                "📥 Response: {Method} {Path} → {StatusCode} ({ElapsedMs}ms)",
                 context.Request.Method,
                 context.Request.Path,
                 context.Response.StatusCode,

@@ -4,42 +4,43 @@ using System.Linq;
 using System.Threading.Tasks;
 using BookStore.DTOs;
 using BookStore.Services;
-using BookStore.Data;
 using BookStore.Exceptions;
+using BookStore.Data;
 
 namespace BookStore.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class BookController : ControllerBase
+    public class BooksController : ControllerBase
     {
         private readonly IBookService _bookService;
         private readonly InMemoryStore _db;  
 
-        public BookController(IBookService bookService, InMemoryStore db)
+        public BooksController(IBookService bookService, InMemoryStore db)
         {
             _bookService = bookService;
             _db = db;  
         }
 
+       
         [HttpGet("linq-queries")]
         public IActionResult GetLinqQueries()
         {
             var results = new Dictionary<string, object>();
 
-            // QUERY 1: Filter by author (J.K. Rowling - AuthorId = 1)
+            // QUERY 1: Filter by author
             results["Query1_FilterByAuthor"] = _db.Books
                 .Where(b => b.AuthorId == 1)
                 .Select(b => new { b.Id, b.Title, b.Year })
                 .ToList();
 
-            // QUERY 2: Select titles sorted alphabetically
+            // QUERY 2: Select titles sorted
             results["Query2_SortedTitles"] = _db.Books
                 .OrderBy(b => b.Title)
                 .Select(b => b.Title)
                 .ToList();
 
-            // QUERY 3: Group by author with count
+            // QUERY 3: Group by author
             results["Query3_GroupByAuthor"] = _db.Books
                 .GroupBy(b => b.AuthorId)
                 .Select(g => new
@@ -53,7 +54,7 @@ namespace BookStore.Controllers
             results["Query4_AveragePages"] = _db.Books
                 .Average(b => b.PageCount);
 
-            // QUERY 5: Any book > 500 pages
+            // QUERY 5: Any > 500 pages
             results["Query5_AnyOver500"] = new
             {
                 HasLongBook = _db.Books.Any(b => b.PageCount > 500),
@@ -63,7 +64,7 @@ namespace BookStore.Controllers
                     .ToList()
             };
 
-            // QUERY 6: FirstOrDefault by Id (ID = 4)
+            // QUERY 6: FirstOrDefault by Id
             var bookById = _db.Books.FirstOrDefault(b => b.Id == 4);
             results["Query6_FirstOrDefaultById"] = bookById != null ? new
             {
@@ -88,7 +89,7 @@ namespace BookStore.Controllers
                       })
                 .ToList();
 
-            // QUERY 8: Top 3 longest books
+            // QUERY 8: Top 3 longest
             results["Query8_Top3Longest"] = _db.Books
                 .OrderByDescending(b => b.PageCount)
                 .Take(3)
@@ -103,10 +104,15 @@ namespace BookStore.Controllers
             return Ok(results);
         }
 
+        
+
         [HttpGet]
-        public async Task<ActionResult<List<BookResponseDto>>> GetAll()
+        public async Task<ActionResult<List<BookResponseDto>>> GetAll(
+            [FromQuery] string? author = null,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10)
         {
-            var books = await _bookService.GetAllAsync();
+            var books = await _bookService.GetAllAsync(author, page, pageSize);
             return Ok(books);
         }
 
@@ -120,13 +126,24 @@ namespace BookStore.Controllers
             }
             catch (BookNotFoundException ex)
             {
-                return NotFound(ex.Message);
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Book Not Found",
+                    Status = 404,
+                    Detail = ex.Message,
+                    Instance = $"/api/books/{id}"
+                });
             }
         }
 
         [HttpPost]
         public async Task<ActionResult<BookResponseDto>> Create([FromBody] BookCreateDto bookDto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             var createdBook = await _bookService.CreateAsync(bookDto);
             return CreatedAtAction(nameof(GetById), new { id = createdBook.Id }, createdBook);
         }
@@ -134,6 +151,11 @@ namespace BookStore.Controllers
         [HttpPut]
         public async Task<ActionResult<BookResponseDto>> Update([FromBody] BookUpdateDto bookDto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
             try
             {
                 var updatedBook = await _bookService.UpdateAsync(bookDto);
@@ -141,7 +163,13 @@ namespace BookStore.Controllers
             }
             catch (BookNotFoundException ex)
             {
-                return NotFound(ex.Message);
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Book Not Found",
+                    Status = 404,
+                    Detail = ex.Message,
+                    Instance = "/api/books"
+                });
             }
         }
 
@@ -150,7 +178,13 @@ namespace BookStore.Controllers
         {
             var deleted = await _bookService.DeleteAsync(id);
             if (!deleted)
-                return NotFound($"Book with ID {id} not found");
+                return NotFound(new ProblemDetails
+                {
+                    Title = "Book Not Found",
+                    Status = 404,
+                    Detail = $"Book with ID {id} was not found.",
+                    Instance = $"/api/books/{id}"
+                });
 
             return NoContent();
         }

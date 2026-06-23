@@ -4,8 +4,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using BookStore.Data;
 using BookStore.DTOs;
-using BookStore.Models;
-using BookStore.Exceptions;  
+using BookStore.Exceptions;
+using BookStore.Mappers;
 
 namespace BookStore.Services
 {
@@ -18,23 +18,29 @@ namespace BookStore.Services
             _db = db;
         }
 
-        public async Task<List<BookResponseDto>> GetAllAsync()
+        public async Task<List<BookResponseDto>> GetAllAsync(string? author = null, int page = 1, int pageSize = 10)
         {
             return await Task.Run(() =>
             {
-                return _db.Books.Select(book => new BookResponseDto
+                var query = _db.Books.AsQueryable();
+
+                if (!string.IsNullOrWhiteSpace(author))
                 {
-                    Id = book.Id,
-                    Title = book.Title,
-                    Year = book.Year,
-                    PageCount = book.PageCount,
-                    AuthorName = book.Author?.Name ?? "Unknown",
-                    Tags = book.BookTags?.Select(bt => bt.Tag?.Name).ToList() ?? new List<string>()
-                }).ToList();
+                    query = query.Where(b =>
+                        b.Author != null &&
+                        b.Author.Name.Contains(author, StringComparison.OrdinalIgnoreCase)
+                    );
+                }
+
+                var pagedBooks = query
+                    .Skip((page - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+
+                return BookMapper.ToResponseList(pagedBooks);
             });
         }
 
-        
         public async Task<BookResponseDto> GetByIdAsync(int id)
         {
             return await Task.Run(() =>
@@ -44,15 +50,7 @@ namespace BookStore.Services
                 if (book == null)
                     throw new BookNotFoundException(id);
 
-                return new BookResponseDto
-                {
-                    Id = book.Id,
-                    Title = book.Title,
-                    Year = book.Year,
-                    PageCount = book.PageCount,
-                    AuthorName = book.Author?.Name ?? "Unknown",
-                    Tags = book.BookTags?.Select(bt => bt.Tag?.Name).ToList() ?? new List<string>()
-                };
+                return BookMapper.ToResponse(book);
             });
         }
 
@@ -60,29 +58,16 @@ namespace BookStore.Services
         {
             return await Task.Run(() =>
             {
-                int newId = _db.Books.Any() ? _db.Books.Max(b => b.Id) + 1 : 1;
+                var author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId);
+                if (author == null)
+                    throw new Exception($"Author with ID {bookDto.AuthorId} not found");
 
-                var newBook = new Book
-                {
-                    Id = newId,
-                    Title = bookDto.Title,
-                    Year = bookDto.Year,
-                    PageCount = bookDto.PageCount,
-                    AuthorId = bookDto.AuthorId,
-                    Author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId)
-                };
+                var newBook = BookMapper.ToEntity(bookDto, author);
+                newBook.Id = _db.Books.Any() ? _db.Books.Max(b => b.Id) + 1 : 1;
 
                 _db.Books.Add(newBook);
 
-                return new BookResponseDto
-                {
-                    Id = newBook.Id,
-                    Title = newBook.Title,
-                    Year = newBook.Year,
-                    PageCount = newBook.PageCount,
-                    AuthorName = newBook.Author?.Name ?? "Unknown",
-                    Tags = new List<string>()
-                };
+                return BookMapper.ToResponse(newBook);
             });
         }
 
@@ -95,21 +80,13 @@ namespace BookStore.Services
                 if (existingBook == null)
                     throw new BookNotFoundException(bookDto.Id);
 
-                existingBook.Title = bookDto.Title;
-                existingBook.Year = bookDto.Year;
-                existingBook.PageCount = bookDto.PageCount;
-                existingBook.AuthorId = bookDto.AuthorId;
-                existingBook.Author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId);
+                var author = _db.Authors.FirstOrDefault(a => a.Id == bookDto.AuthorId);
+                if (author == null)
+                    throw new Exception($"Author with ID {bookDto.AuthorId} not found");
 
-                return new BookResponseDto
-                {
-                    Id = existingBook.Id,
-                    Title = existingBook.Title,
-                    Year = existingBook.Year,
-                    PageCount = existingBook.PageCount,
-                    AuthorName = existingBook.Author?.Name ?? "Unknown",
-                    Tags = existingBook.BookTags?.Select(bt => bt.Tag?.Name).ToList() ?? new List<string>()
-                };
+                BookMapper.ApplyUpdate(existingBook, bookDto, author);
+
+                return BookMapper.ToResponse(existingBook);
             });
         }
 

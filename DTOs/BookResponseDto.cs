@@ -2,13 +2,17 @@
 
 namespace BookStore.DTOs
 {
-    public class BookResponseDto
+    public record BookResponseDto(
+        int Id,
+        string Title,
+        int Year,
+        int PageCount,
+        string AuthorName,
+        List<string> Tags
+    )
     {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public int Year { get; set; }
-        public int PageCount { get; set; }
-        public string AuthorName { get; set; }
-        public List<string> Tags { get; set; } = new List<string>();
+        public BookResponseDto() : this(0, string.Empty, 0, 0, string.Empty, new List<string>())
+        {
+        }
     }
 }

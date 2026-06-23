@@ -1,12 +1,28 @@
 [
   {
-    "ContainingType": "BookStore.Controllers.BookController",
+    "ContainingType": "BookStore.Controllers.BooksController",
     "Method": "GetAll",
-    "RelativePath": "api/Book",
+    "RelativePath": "api/Books",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
-    "Parameters": [],
+    "Parameters": [
+      {
+        "Name": "author",
+        "Type": "System.String",
+        "IsRequired": false
+      },
+      {
+        "Name": "page",
+        "Type": "System.Int32",
+        "IsRequired": false
+      },
+      {
+        "Name": "pageSize",
+        "Type": "System.Int32",
+        "IsRequired": false
+      }
+    ],
     "ReturnTypes": [
       {
         "Type": "System.Collections.Generic.List\u00601[[BookStore.DTOs.BookResponseDto, BookStore, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
@@ -20,9 +36,9 @@
     ]
   },
   {
-    "ContainingType": "BookStore.Controllers.BookController",
+    "ContainingType": "BookStore.Controllers.BooksController",
     "Method": "Create",
-    "RelativePath": "api/Book",
+    "RelativePath": "api/Books",
     "HttpMethod": "POST",
     "IsController": true,
     "Order": 0,
@@ -46,9 +62,9 @@
     ]
   },
   {
-    "ContainingType": "BookStore.Controllers.BookController",
+    "ContainingType": "BookStore.Controllers.BooksController",
     "Method": "Update",
-    "RelativePath": "api/Book",
+    "RelativePath": "api/Books",
     "HttpMethod": "PUT",
     "IsController": true,
     "Order": 0,
@@ -72,9 +88,9 @@
     ]
   },
   {
-    "ContainingType": "BookStore.Controllers.BookController",
+    "ContainingType": "BookStore.Controllers.BooksController",
     "Method": "GetById",
-    "RelativePath": "api/Book/{id}",
+    "RelativePath": "api/Books/{id}",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
@@ -98,9 +114,9 @@
     ]
   },
   {
-    "ContainingType": "BookStore.Controllers.BookController",
+    "ContainingType": "BookStore.Controllers.BooksController",
     "Method": "Delete",
-    "RelativePath": "api/Book/{id}",
+    "RelativePath": "api/Books/{id}",
     "HttpMethod": "DELETE",
     "IsController": true,
     "Order": 0,
@@ -114,9 +130,9 @@
     "ReturnTypes": []
   },
   {
-    "ContainingType": "BookStore.Controllers.BookController",
+    "ContainingType": "BookStore.Controllers.BooksController",
     "Method": "GetLinqQueries",
-    "RelativePath": "api/Book/linq-queries",
+    "RelativePath": "api/Books/linq-queries",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,
